@@ -1,16 +1,27 @@
 import { useMemo, useState } from 'react'
-import { Download, Share2, ChevronDown, ChevronUp } from 'lucide-react'
-import { calculateStats, exportAttendanceCSV } from '../lib/store'
+import { Download, Share2, ChevronDown, ChevronUp, Plus, FileText, Trash2, Pencil } from 'lucide-react'
+import { calculateStats, exportAttendanceCSV, getSummaries, removeSummary } from '../lib/store'
+import ManualSummaryModal from '../components/ManualSummaryModal'
 
-const TABS = ['Overview', 'Subjects']
+const TABS = ['Overview', 'Subjects', 'Summaries']
 
 export default function StatsScreen({ student, statsRefreshKey }) {
   const [tab, setTab] = useState('Overview')
   const [expanded, setExpanded] = useState(null)
+  const [modalOpen, setModalOpen] = useState(false)
+  const [editingSummary, setEditingSummary] = useState(null)
+  const [summariesRefresh, setSummariesRefresh] = useState(0)
+
   const stats = useMemo(() => {
     void statsRefreshKey
     return calculateStats(undefined, undefined, student?.batch)
   }, [student?.batch, statsRefreshKey])
+
+  const summaries = useMemo(() => {
+    void summariesRefresh
+    void statsRefreshKey
+    return getSummaries()
+  }, [summariesRefresh, statsRefreshKey])
 
   const overall = stats.overall
   const goal = student?.attendance_goal_percent || 75
@@ -38,6 +49,27 @@ export default function StatsScreen({ student, statsRefreshKey }) {
   }
 
   const ringColor = overall.percentage >= goal ? 'var(--sage)' : 'var(--brick)'
+
+  const openAdd = () => {
+    setEditingSummary(null)
+    setModalOpen(true)
+  }
+
+  const openEdit = (summary) => {
+    setEditingSummary(summary)
+    setModalOpen(true)
+  }
+
+  const handleDelete = (id) => {
+    if (confirm('Delete this summary?')) {
+      removeSummary(id)
+      setSummariesRefresh((n) => n + 1)
+    }
+  }
+
+  const handleSaved = () => {
+    setSummariesRefresh((n) => n + 1)
+  }
 
   return (
     <div className="space-y-4 pb-24">
@@ -166,6 +198,88 @@ export default function StatsScreen({ student, statsRefreshKey }) {
           })}
         </div>
       )}
+
+      {tab === 'Summaries' && (
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="font-heading font-bold text-lg text-[var(--ink)]">Manual Summaries</h2>
+            <button
+              onClick={openAdd}
+              className="flex items-center gap-1.5 px-3 py-2 rounded-[var(--radius-md)] bg-[var(--ink)] text-[var(--surface)] text-xs font-bold hover:opacity-90 active:scale-95 transition-transform"
+            >
+              <Plus className="w-4 h-4" /> Add
+            </button>
+          </div>
+
+          {summaries.length === 0 ? (
+            <div className="bg-[var(--surface)] border border-[var(--surface-border)] rounded-[var(--radius-lg)] p-8 text-center space-y-3">
+              <FileText className="w-10 h-10 text-[var(--ink-soft)] mx-auto" />
+              <p className="text-sm text-[var(--ink-soft)]">No manual summaries yet.</p>
+              <p className="text-xs text-[var(--ink-soft)]">Use summaries for historical periods or bulk entries.</p>
+              <button
+                onClick={openAdd}
+                className="text-sm font-bold text-[var(--marigold)] hover:underline"
+              >
+                Add your first summary
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {summaries.map((s) => (
+                <div
+                  key={s.id}
+                  className="bg-[var(--surface)] border border-[var(--surface-border)] rounded-[var(--radius-md)] p-4"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="font-heading font-semibold text-[var(--ink)] truncate">
+                        {s.subject_name || s.subject_code || 'Overall attendance'}
+                      </p>
+                      {(s.subject_name && s.subject_code) && (
+                        <p className="text-xs text-[var(--ink-soft)]">{s.subject_code}</p>
+                      )}
+                      <p className="text-[11px] text-[var(--ink-soft)] mt-1">
+                        {s.start_date} → {s.end_date}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        onClick={() => openEdit(s)}
+                        className="p-2 rounded-[var(--radius-md)] text-[var(--ink-soft)] hover:bg-[var(--paper)]"
+                        aria-label="Edit summary"
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={() => handleDelete(s.id)}
+                        className="p-2 rounded-[var(--radius-md)] text-[var(--brick)] hover:bg-[var(--brick-soft)]"
+                        aria-label="Delete summary"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-4 gap-2 mt-3 text-center">
+                    <MiniBox value={s.attended} label="Attended" tone="sage" />
+                    <MiniBox value={s.not_attended || Math.max(0, s.eligible - s.attended - s.cancelled)} label="Missed" tone="brick" />
+                    <MiniBox value={s.cancelled} label="Cancelled" tone="slate" />
+                    <MiniBox value={s.eligible} label="Total" tone="ink" />
+                  </div>
+                  {s.notes && <p className="text-xs text-[var(--ink-soft)] mt-2 italic">{s.notes}</p>}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      <ManualSummaryModal
+        isOpen={modalOpen}
+        onClose={() => setModalOpen(false)}
+        summary={editingSummary}
+        onSaved={handleSaved}
+      />
     </div>
   )
 }
@@ -187,6 +301,7 @@ function MiniBox({ value, label, tone }) {
     sage: 'bg-[var(--sage-soft)] text-[var(--sage)]',
     brick: 'bg-[var(--brick-soft)] text-[var(--brick)]',
     slate: 'bg-[var(--slate-soft)] text-[var(--slate)]',
+    ink: 'bg-[var(--paper)] text-[var(--ink)]',
   }
   return (
     <div className={`rounded-xl p-2 ${map[tone]}`}>
