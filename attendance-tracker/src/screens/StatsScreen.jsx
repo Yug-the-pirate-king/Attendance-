@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Download, Share2, ChevronDown, ChevronUp, Plus, FileText, Trash2, Pencil } from 'lucide-react'
+import { Download, Share2, ChevronDown, ChevronUp, Plus, FileText, Trash2, Pencil, Target, Award } from 'lucide-react'
 import { calculateStats, exportAttendanceCSV, getSummaries, removeSummary } from '../lib/store'
 import ManualSummaryModal from '../components/ManualSummaryModal'
 
@@ -25,6 +25,13 @@ export default function StatsScreen({ student, statsRefreshKey }) {
 
   const overall = stats.overall
   const goal = student?.attendance_goal_percent || 75
+
+  const subjectsMeetingGoal = useMemo(() => {
+    return stats.subjects.filter((s) => {
+      const subjectGoal = student?.subject_goals?.[s.subject_name] || goal
+      return s.percentage >= subjectGoal
+    }).length
+  }, [stats.subjects, student?.subject_goals, goal])
 
   const handleExport = () => {
     const csv = exportAttendanceCSV()
@@ -118,6 +125,34 @@ export default function StatsScreen({ student, statsRefreshKey }) {
             </div>
           </div>
 
+          {overall.weightedPercentage != null && overall.weightedPercentage !== overall.percentage && (
+            <div className="bg-[var(--surface)] border border-[var(--surface-border)] rounded-[var(--radius-lg)] p-4 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-[var(--radius-md)] bg-[var(--purple-soft)] flex items-center justify-center">
+                  <Award className="w-4 h-4 text-[var(--purple)]" />
+                </div>
+                <div>
+                  <p className="font-heading font-semibold text-[var(--ink)]">Weighted attendance</p>
+                  <p className="text-xs text-[var(--ink-soft)]">By subject credits</p>
+                </div>
+              </div>
+              <span className="font-heading font-bold text-xl text-[var(--ink)]">{overall.weightedPercentage.toFixed(1)}%</span>
+            </div>
+          )}
+
+          <div className="bg-[var(--surface)] border border-[var(--surface-border)] rounded-[var(--radius-lg)] p-4 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-[var(--radius-md)] bg-[var(--sage-soft)] flex items-center justify-center">
+                <Target className="w-4 h-4 text-[var(--sage)]" />
+              </div>
+              <div>
+                <p className="font-heading font-semibold text-[var(--ink)]">Goal progress</p>
+                <p className="text-xs text-[var(--ink-soft)]">{subjectsMeetingGoal}/{stats.subjects.length || 0} subjects meeting goal</p>
+              </div>
+            </div>
+            <span className="font-heading font-bold text-xl text-[var(--sage)]">{subjectsMeetingGoal}</span>
+          </div>
+
           <div className="grid grid-cols-2 gap-3">
             <button
               onClick={handleExport}
@@ -163,7 +198,9 @@ export default function StatsScreen({ student, statsRefreshKey }) {
                     <div className="flex items-center gap-2">
                       <span
                         className={`text-sm font-bold ${
-                          subj.percentage >= goal ? 'text-[var(--sage)]' : 'text-[var(--brick)]'
+                          subj.percentage >= (student?.subject_goals?.[subj.subject_name] || goal)
+                            ? 'text-[var(--sage)]'
+                            : 'text-[var(--brick)]'
                         }`}
                       >
                         {subj.percentage.toFixed(1)}%
@@ -183,6 +220,7 @@ export default function StatsScreen({ student, statsRefreshKey }) {
                   </div>
                   <p className="text-[11px] font-mono text-[var(--ink-soft)] mt-1">
                     {subj.attended}/{subj.eligible} lectures
+                    {subj.credits > 1 && <span className="ml-1 text-[var(--purple)]">• {subj.credits} credits</span>}
                   </p>
                 </button>
 

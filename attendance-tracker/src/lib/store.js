@@ -10,7 +10,7 @@ const RECORDS_KEY = 'att_records'
 const SUMMARIES_KEY = 'att_summaries'
 const SYNCED_KEY = 'att_remote_synced'
 const SCHEMA_VERSION_KEY = 'att_schema_version'
-const SCHEMA_VERSION = 4
+const SCHEMA_VERSION = 5
 
 let currentUserId = null
 let isSyncing = false
@@ -56,6 +56,8 @@ export async function processPendingSync() {
       await saveTimetableRemote(item.payload)
     } else if (item.table === 'attendance_records') {
       await saveRecordRemote(item.payload)
+    } else if (item.table === 'attendance_summaries') {
+      await saveSummariesRemote(item.payload)
     } else {
       throw new Error(`Unknown sync queue table: ${item.table}`)
     }
@@ -172,6 +174,7 @@ export function setTimetable(rows) {
     start_time: row.start_time,
     end_time: row.end_time,
     batch: row.batch || 'ALL',
+    credits: Number(row.credits) > 0 ? Number(row.credits) : 1,
     lecture_count: computeLectureCount(row.start_time, row.end_time),
     effective_from: row.effective_from || '',
     effective_until: row.effective_until || '',
@@ -479,7 +482,18 @@ export function calculateStats(records = null, timetable = null, studentBatch = 
     }
 
     const key = subjectKey(subjectCode, subjectName)
-    if (!subjectMap[key]) subjectMap[key] = { subject_name: subjectName, subject_code: subjectCode, attended: 0, eligible: 0, notAttended: 0, cancelled: 0 }
+    if (!subjectMap[key]) {
+      const liveLecture = tt.find((t) => t.id === record.timetable_id)
+      subjectMap[key] = {
+        subject_name: subjectName,
+        subject_code: subjectCode,
+        attended: 0,
+        eligible: 0,
+        notAttended: 0,
+        cancelled: 0,
+        credits: Number(liveLecture?.credits) > 0 ? Number(liveLecture.credits) : 1,
+      }
+    }
     if (record.status === 'attended') {
       subjectMap[key].attended += lecCount
       subjectMap[key].eligible += lecCount
@@ -509,6 +523,7 @@ export function calculateStats(records = null, timetable = null, studentBatch = 
     const key = subjectKey(summary.subject_code, summary.subject_name)
     if (key && key !== '|') {
       if (!subjectMap[key]) {
+        const liveLecture = tt.find((t) => t.subject_code === summary.subject_code && t.subject_name === summary.subject_name)
         subjectMap[key] = {
           subject_name: summary.subject_name,
           subject_code: summary.subject_code,
@@ -516,6 +531,7 @@ export function calculateStats(records = null, timetable = null, studentBatch = 
           eligible: 0,
           notAttended: 0,
           cancelled: 0,
+          credits: Number(liveLecture?.credits) > 0 ? Number(liveLecture.credits) : 1,
         }
       }
       subjectMap[key].attended += attended
@@ -527,6 +543,16 @@ export function calculateStats(records = null, timetable = null, studentBatch = 
 
   const overallPercent = totalEligible > 0 ? (totalAttended / totalEligible) * 100 : 0
 
+  // Weighted percentage by subject credits.
+  let weightedNumerator = 0
+  let weightedDenominator = 0
+  Object.values(subjectMap).forEach((nums) => {
+    const credits = nums.credits || 1
+    weightedNumerator += nums.attended * credits
+    weightedDenominator += nums.eligible * credits
+  })
+  const weightedPercentage = weightedDenominator > 0 ? (weightedNumerator / weightedDenominator) * 100 : 0
+
   const subjects = Object.values(subjectMap).map((nums) => ({
     subject_name: nums.subject_name,
     subject_code: nums.subject_code,
@@ -534,6 +560,7 @@ export function calculateStats(records = null, timetable = null, studentBatch = 
     eligible: nums.eligible,
     notAttended: nums.notAttended,
     cancelled: nums.cancelled,
+    credits: nums.credits || 1,
     percentage: nums.eligible > 0 ? (nums.attended / nums.eligible) * 100 : 0,
   }))
 
@@ -544,6 +571,7 @@ export function calculateStats(records = null, timetable = null, studentBatch = 
       notAttended: totalNotAttended,
       cancelled: totalCancelled,
       percentage: overallPercent,
+      weightedPercentage,
     },
     subjects,
   }
@@ -633,6 +661,17 @@ export function runMigrations() {
       base_id: row.base_id || row.id || generateId(),
       effective_from: row.effective_from || '',
       effective_until: row.effective_until || '',
+      updated_at: row.updated_at || row.created_at || new Date().toISOString(),
+    }))
+    write(TIMETABLE_KEY, migrated)
+  }
+
+  // Migration v4 → v5: add credits to timetable rows.
+  if (currentVersion < 5) {
+    const existing = getTimetable()
+    const migrated = existing.map((row) => ({
+      ...row,
+      credits: Number(row.credits) > 0 ? Number(row.credits) : 1,
       updated_at: row.updated_at || row.created_at || new Date().toISOString(),
     }))
     write(TIMETABLE_KEY, migrated)
@@ -767,12 +806,14 @@ export async function syncFromSupabase(userId) {
       { data: recordRows },
       { data: overrideRows },
       { data: holidayRows },
+      { data: summaryRows },
     ] = await Promise.all([
       supabase.from('students').select('*').eq('id', userId).single(),
       supabase.from('timetable').select('*').eq('student_id', userId).order('start_time', { ascending: true }),
       supabase.from('attendance_records').select('*').eq('student_id', userId),
       supabase.from('timetable_overrides').select('*').eq('student_id', userId),
       supabase.from('holidays').select('*').eq('student_id', userId),
+      supabase.from('attendance_summaries').select('*').eq('student_id', userId),
     ])
 
     if (studentRow) {
@@ -783,9 +824,10 @@ export async function syncFromSupabase(userId) {
     if (recordRows) write(RECORDS_KEY, recordRows)
     if (overrideRows) write(OVERRIDES_KEY, overrideRows)
     if (holidayRows) write(HOLIDAYS_KEY, holidayRows)
+    if (summaryRows) write(SUMMARIES_KEY, summaryRows)
 
     localStorage.setItem(SYNCED_KEY, new Date().toISOString())
-    return { student: studentRow, timetable: timetableRows, records: recordRows, overrides: overrideRows, holidays: holidayRows }
+    return { student: studentRow, timetable: timetableRows, records: recordRows, overrides: overrideRows, holidays: holidayRows, summaries: summaryRows }
   } catch (err) {
     console.error('syncFromSupabase error', err)
     return null
@@ -850,6 +892,7 @@ async function saveTimetableRemote(rows) {
     return {
       ...rest,
       student_id: currentUserId,
+      credits: Number(row.credits) > 0 ? Number(row.credits) : 1,
       effective_from: row.effective_from || null,
       effective_until: row.effective_until || null,
     }

@@ -12,6 +12,7 @@ const EMPTY_ROW = {
   start_time: '09:00',
   end_time: '10:00',
   batch: 'ALL',
+  credits: 1,
 }
 
 const inputClass =
@@ -153,6 +154,21 @@ export default function TimetablePreviewScreen({ initialRows = [], onSaved }) {
                   className={inputClass}
                 />
               </div>
+            </div>
+
+            <div className="mb-3">
+              <label className="text-[10px] font-bold text-[var(--ink-soft)] uppercase tracking-wide">Credits (weight)</label>
+              <input
+                type="number"
+                min={1}
+                max={20}
+                value={row.credits}
+                onChange={(e) => {
+                  const val = Number(e.target.value)
+                  updateRow(i, 'credits', val > 0 ? val : 1)
+                }}
+                className={inputClass}
+              />
             </div>
 
             <button
