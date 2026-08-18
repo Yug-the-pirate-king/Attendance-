@@ -1,0 +1,262 @@
+[
+  {
+    "day_of_week": "Monday",
+    "subject_name": "Quantum Computing",
+    "subject_code": "QUANTUM",
+    "teacher_name": "Prof. Pramod Bide",
+    "room_number": "CR1",
+    "start_time": "08:00",
+    "end_time": "09:00",
+    "batch": "ALL"
+  },
+  {
+    "day_of_week": "Monday",
+    "subject_name": "Machine Learning",
+    "subject_code": "ML",
+    "teacher_name": "Prof. Sureshsingh Rajpurohit",
+    "room_number": "CR1",
+    "start_time": "10:00",
+    "end_time": "11:00",
+    "batch": "ALL"
+  },
+  {
+    "day_of_week": "Monday",
+    "subject_name": "Machine Learning Lab (DE2)",
+    "subject_code": "ML",
+    "teacher_name": "Prof. Sureshsingh Rajpurohit",
+    "room_number": "2nd Fl, SBMP",
+    "start_time": "11:00",
+    "end_time": "13:00",
+    "batch": "Batch 1"
+  },
+  {
+    "day_of_week": "Monday",
+    "subject_name": "Machine Learning Lab",
+    "subject_code": "ML",
+    "teacher_name": "Prof. Sureshsingh Rajpurohit",
+    "room_number": "Lab-IV, 5th Fl, SBMP",
+    "start_time": "12:00",
+    "end_time": "14:00",
+    "batch": "Batch 2"
+  },
+  {
+    "day_of_week": "Monday",
+    "subject_name": "Seminar Lab",
+    "subject_code": "SEMINAR",
+    "teacher_name": "Prof. Swapna Ambekar",
+    "room_number": "HW Lab, 3rd Fl, SBMP",
+    "start_time": "12:00",
+    "end_time": "14:00",
+    "batch": "Batch 1"
+  },
+  {
+    "day_of_week": "Monday",
+    "subject_name": "Theory of Computation",
+    "subject_code": "TOC",
+    "teacher_name": "Prof. Shridhar Iyer",
+    "room_number": "CR2",
+    "start_time": "14:00",
+    "end_time": "15:00",
+    "batch": "ALL"
+  },
+  {
+    "day_of_week": "Monday",
+    "subject_name": "Entrepreneurship & Digital Marketing",
+    "subject_code": "ESDMS",
+    "teacher_name": "Anju Tailor",
+    "room_number": "CR2",
+    "start_time": "15:00",
+    "end_time": "16:00",
+    "batch": "ALL"
+  },
+  {
+    "day_of_week": "Tuesday",
+    "subject_name": "Database Management System Lab",
+    "subject_code": "DBMS",
+    "teacher_name": "Prof. Apurva Joshi",
+    "room_number": "AR/VR, 7th Fl, MPSTME",
+    "start_time": "08:00",
+    "end_time": "10:00",
+    "batch": "Batch 2"
+  },
+  {
+    "day_of_week": "Tuesday",
+    "subject_name": "Operating System Lab",
+    "subject_code": "OS",
+    "teacher_name": "Prof. Swapna Ambekar",
+    "room_number": "Lab-V, 5th Fl, SBMP",
+    "start_time": "08:00",
+    "end_time": "10:00",
+    "batch": "Batch 1"
+  },
+  {
+    "day_of_week": "Tuesday",
+    "subject_name": "Operating System",
+    "subject_code": "OS",
+    "teacher_name": "Prof. Swapna Ambekar",
+    "room_number": "CR1",
+    "start_time": "10:00",
+    "end_time": "11:00",
+    "batch": "ALL"
+  },
+  {
+    "day_of_week": "Tuesday",
+    "subject_name": "Database Management System",
+    "subject_code": "DBMS",
+    "teacher_name": "Prof. Apurva Joshi",
+    "room_number": "CR1",
+    "start_time": "11:00",
+    "end_time": "12:00",
+    "batch": "ALL"
+  },
+  {
+    "day_of_week": "Tuesday",
+    "subject_name": "Seminar",
+    "subject_code": "SEMINAR",
+    "teacher_name": "",
+    "room_number": "CC1",
+    "start_time": "11:00",
+    "end_time": "13:00",
+    "batch": "Batch 2"
+  },
+  {
+    "day_of_week": "Tuesday",
+    "subject_name": "Computer Graphics",
+    "subject_code": "CG",
+    "teacher_name": "Prof. Shahista Agwan",
+    "room_number": "CR2",
+    "start_time": "14:00",
+    "end_time": "15:00",
+    "batch": "ALL"
+  },
+  {
+    "day_of_week": "Wednesday",
+    "subject_name": "Database Management System Lab",
+    "subject_code": "DBMS",
+    "teacher_name": "Prof. Apurva Joshi",
+    "room_number": "Lab-IV, 5th Fl, SBMP",
+    "start_time": "08:00",
+    "end_time": "10:00",
+    "batch": "Batch 1"
+  },
+  {
+    "day_of_week": "Wednesday",
+    "subject_name": "Operating System Lab",
+    "subject_code": "OS",
+    "teacher_name": "Prof. Swapna Ambekar",
+    "room_number": "Lab-V, 5th Fl, SBMP",
+    "start_time": "08:00",
+    "end_time": "10:00",
+    "batch": "Batch 2"
+  },
+  {
+    "day_of_week": "Wednesday",
+    "subject_name": "Operating System",
+    "subject_code": "OS",
+    "teacher_name": "Prof. Swapna Ambekar",
+    "room_number": "CR1",
+    "start_time": "10:00",
+    "end_time": "11:00",
+    "batch": "ALL"
+  },
+  {
+    "day_of_week": "Wednesday",
+    "subject_name": "Computer Graphics",
+    "subject_code": "CG",
+    "teacher_name": "Prof. Shahista Agwan",
+    "room_number": "CR202",
+    "start_time": "11:00",
+    "end_time": "12:00",
+    "batch": "ALL"
+  },
+  {
+    "day_of_week": "Wednesday",
+    "subject_name": "Machine Learning",
+    "subject_code": "ML",
+    "teacher_name": "Prof. Sureshsingh Rajpurohit",
+    "room_number": "CR1",
+    "start_time": "12:00",
+    "end_time": "13:00",
+    "batch": "ALL"
+  },
+  {
+    "day_of_week": "Wednesday",
+    "subject_name": "Entrepreneurship & Digital Marketing",
+    "subject_code": "ESDMS",
+    "teacher_name": "Anju Tailor",
+    "room_number": "CR-24B, SBMP",
+    "start_time": "14:00",
+    "end_time": "15:00",
+    "batch": "ALL"
+  },
+  {
+    "day_of_week": "Thursday",
+    "subject_name": "Operating System",
+    "subject_code": "OS",
+    "teacher_name": "Prof. Swapna Ambekar",
+    "room_number": "CR202",
+    "start_time": "09:00",
+    "end_time": "10:00",
+    "batch": "ALL"
+  },
+  {
+    "day_of_week": "Thursday",
+    "subject_name": "Database Management System",
+    "subject_code": "DBMS",
+    "teacher_name": "Prof. Apurva Joshi",
+    "room_number": "CR202",
+    "start_time": "10:00",
+    "end_time": "11:00",
+    "batch": "ALL"
+  },
+  {
+    "day_of_week": "Thursday",
+    "subject_name": "Machine Learning",
+    "subject_code": "ML",
+    "teacher_name": "Prof. Sureshsingh Rajpurohit",
+    "room_number": "CC1",
+    "start_time": "11:00",
+    "end_time": "12:00",
+    "batch": "ALL"
+  },
+  {
+    "day_of_week": "Friday",
+    "subject_name": "Quantum Computing",
+    "subject_code": "QUANTUM",
+    "teacher_name": "Prof. Pramod Bide",
+    "room_number": "UB",
+    "start_time": "09:00",
+    "end_time": "10:00",
+    "batch": "ALL"
+  },
+  {
+    "day_of_week": "Friday",
+    "subject_name": "Theory of Computation",
+    "subject_code": "TOC",
+    "teacher_name": "Prof. Shridhar Iyer",
+    "room_number": "UB",
+    "start_time": "10:00",
+    "end_time": "11:00",
+    "batch": "ALL"
+  },
+  {
+    "day_of_week": "Friday",
+    "subject_name": "Database Management System",
+    "subject_code": "DBMS",
+    "teacher_name": "Prof. Apurva Joshi",
+    "room_number": "CR2",
+    "start_time": "14:00",
+    "end_time": "15:00",
+    "batch": "ALL"
+  },
+  {
+    "day_of_week": "Friday",
+    "subject_name": "Entrepreneurship & Digital Marketing",
+    "subject_code": "ESDMS",
+    "teacher_name": "Anju Tailor",
+    "room_number": "CR2",
+    "start_time": "15:00",
+    "end_time": "16:00",
+    "batch": "ALL"
+  }
+]

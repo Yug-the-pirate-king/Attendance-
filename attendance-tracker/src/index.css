@@ -1,0 +1,149 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-heading: 'Space Grotesk', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+}
+
+:root {
+  /* roll. light palette */
+  --ink: #1E2A45;
+  --ink-soft: #5B6472;
+  --paper: #F3F5F7;
+  --surface: #FFFFFF;
+  --surface-border: #E3E7EC;
+  --marigold: #F2A33D;
+  --marigold-deep: #C97F1F;
+  --sage: #4C8C6B;
+  --sage-soft: #E4F0EA;
+  --brick: #C14C41;
+  --brick-soft: #F7E6E4;
+  --slate: #7C8591;
+  --slate-soft: #EDEEF0;
+  --purple: #8347B8;
+  --purple-soft: #F1E4FA;
+
+  --radius-lg: 22px;
+  --radius-md: 14px;
+  --radius-sm: 10px;
+}
+
+.dark {
+  /* roll. dark palette */
+  --paper: #12161C;
+  --surface: #1B2129;
+  --surface-border: #2A313B;
+  --ink: #EDEFF3;
+  --ink-soft: #98A2B3;
+  --sage-soft: rgba(76, 140, 107, 0.22);
+  --brick-soft: rgba(193, 76, 65, 0.22);
+  --purple-soft: rgba(131, 71, 184, 0.25);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #12161C;
+    --surface: #1B2129;
+    --surface-border: #2A313B;
+    --ink: #EDEFF3;
+    --ink-soft: #98A2B3;
+    --sage-soft: rgba(76, 140, 107, 0.22);
+    --brick-soft: rgba(193, 76, 65, 0.22);
+    --purple-soft: rgba(131, 71, 184, 0.25);
+  }
+}
+
+html, body, #root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background-color: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-tap-highlight-color: transparent;
+}
+
+#root {
+  max-width: 28rem;
+  margin: 0 auto;
+  background-color: var(--paper);
+  min-height: 100svh;
+  position: relative;
+  box-shadow: 0 0 24px rgba(0, 0, 0, 0.08);
+}
+
+.font-heading {
+  font-family: var(--font-heading);
+}
+
+.font-mono {
+  font-family: var(--font-mono);
+}
+
+/* Hide scrollbar but keep scrollability */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Switch component used in Settings */
+.switch {
+  position: relative;
+  width: 44px;
+  height: 26px;
+  flex-shrink: 0;
+}
+
+.switch input {
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+  position: relative;
+  z-index: 2;
+}
+
+.switch .track {
+  position: absolute;
+  inset: 0;
+  background: var(--surface-border);
+  border-radius: 999px;
+  transition: background 0.2s;
+}
+
+.switch .thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  background: #fff;
+  border-radius: 50%;
+  transition: transform 0.2s;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  pointer-events: none;
+}
+
+.switch input:checked ~ .track {
+  background: var(--marigold);
+}
+
+.switch input:checked ~ .thumb {
+  transform: translateX(18px);
+}
+
+button, input, select, textarea {
+  font-family: inherit;
+}
+
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 2px solid var(--marigold);
+  outline-offset: 2px;
+}

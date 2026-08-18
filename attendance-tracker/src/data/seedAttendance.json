@@ -1,0 +1,32 @@
+[
+  { "record_date": "2026-08-03", "day_of_week": "Monday", "subject_name": "Quantum Computing", "start_time": "08:00", "end_time": "09:00", "status": "attended" },
+  { "record_date": "2026-08-03", "day_of_week": "Monday", "subject_name": "Machine Learning", "start_time": "10:00", "end_time": "11:00", "status": "attended" },
+  { "record_date": "2026-08-03", "day_of_week": "Monday", "subject_name": "Machine Learning Lab (DE2)", "start_time": "11:00", "end_time": "13:00", "status": "cancelled" },
+  { "record_date": "2026-08-03", "day_of_week": "Monday", "subject_name": "Machine Learning Lab", "start_time": "12:00", "end_time": "14:00", "status": "attended" },
+  { "record_date": "2026-08-03", "day_of_week": "Monday", "subject_name": "Seminar Lab", "start_time": "12:00", "end_time": "14:00", "status": "attended" },
+  { "record_date": "2026-08-03", "day_of_week": "Monday", "subject_name": "Theory of Computation", "start_time": "14:00", "end_time": "15:00", "status": "cancelled" },
+  { "record_date": "2026-08-03", "day_of_week": "Monday", "subject_name": "Entrepreneurship & Digital Marketing", "start_time": "15:00", "end_time": "16:00", "status": "cancelled" },
+
+  { "record_date": "2026-08-04", "day_of_week": "Tuesday", "subject_name": "Database Management System Lab", "start_time": "08:00", "end_time": "10:00", "status": "attended" },
+  { "record_date": "2026-08-04", "day_of_week": "Tuesday", "subject_name": "Operating System Lab", "start_time": "08:00", "end_time": "10:00", "status": "attended" },
+  { "record_date": "2026-08-04", "day_of_week": "Tuesday", "subject_name": "Operating System", "start_time": "10:00", "end_time": "11:00", "status": "cancelled" },
+  { "record_date": "2026-08-04", "day_of_week": "Tuesday", "subject_name": "Database Management System", "start_time": "11:00", "end_time": "12:00", "status": "cancelled" },
+  { "record_date": "2026-08-04", "day_of_week": "Tuesday", "subject_name": "Seminar", "start_time": "11:00", "end_time": "13:00", "status": "attended" },
+  { "record_date": "2026-08-04", "day_of_week": "Tuesday", "subject_name": "Computer Graphics", "start_time": "14:00", "end_time": "15:00", "status": "attended" },
+
+  { "record_date": "2026-08-05", "day_of_week": "Wednesday", "subject_name": "Database Management System Lab", "start_time": "08:00", "end_time": "10:00", "status": "attended" },
+  { "record_date": "2026-08-05", "day_of_week": "Wednesday", "subject_name": "Operating System Lab", "start_time": "08:00", "end_time": "10:00", "status": "attended" },
+  { "record_date": "2026-08-05", "day_of_week": "Wednesday", "subject_name": "Operating System", "start_time": "10:00", "end_time": "11:00", "status": "attended" },
+  { "record_date": "2026-08-05", "day_of_week": "Wednesday", "subject_name": "Computer Graphics", "start_time": "11:00", "end_time": "12:00", "status": "cancelled" },
+  { "record_date": "2026-08-05", "day_of_week": "Wednesday", "subject_name": "Machine Learning", "start_time": "12:00", "end_time": "13:00", "status": "cancelled" },
+  { "record_date": "2026-08-05", "day_of_week": "Wednesday", "subject_name": "Entrepreneurship & Digital Marketing", "start_time": "14:00", "end_time": "15:00", "status": "attended" },
+
+  { "record_date": "2026-08-06", "day_of_week": "Thursday", "subject_name": "Operating System", "start_time": "09:00", "end_time": "10:00", "status": "cancelled" },
+  { "record_date": "2026-08-06", "day_of_week": "Thursday", "subject_name": "Database Management System", "start_time": "10:00", "end_time": "11:00", "status": "cancelled" },
+  { "record_date": "2026-08-06", "day_of_week": "Thursday", "subject_name": "Machine Learning", "start_time": "11:00", "end_time": "12:00", "status": "cancelled" },
+
+  { "record_date": "2026-08-07", "day_of_week": "Friday", "subject_name": "Quantum Computing", "start_time": "09:00", "end_time": "10:00", "status": "attended" },
+  { "record_date": "2026-08-07", "day_of_week": "Friday", "subject_name": "Theory of Computation", "start_time": "10:00", "end_time": "11:00", "status": "cancelled" },
+  { "record_date": "2026-08-07", "day_of_week": "Friday", "subject_name": "Database Management System", "start_time": "14:00", "end_time": "15:00", "status": "cancelled" },
+  { "record_date": "2026-08-07", "day_of_week": "Friday", "subject_name": "Entrepreneurship & Digital Marketing", "start_time": "15:00", "end_time": "16:00", "status": "cancelled" }
+]
