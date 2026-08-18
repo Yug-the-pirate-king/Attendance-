@@ -1,4 +1,4 @@
-import { format, addDays, subDays, startOfWeek, isSameDay, parse } from 'date-fns'
+import { format, addDays, subDays, startOfWeek, startOfMonth, endOfMonth, isSameDay, parse } from 'date-fns'
 
 export const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 
@@ -58,6 +58,21 @@ export function parseDateInput(value) {
 
 export function sortByTime(rows) {
   return [...rows].sort((a, b) => a.start_time.localeCompare(b.start_time))
+}
+
+export function getCalendarDays(date) {
+  const monthStart = startOfMonth(date)
+  const monthEnd = endOfMonth(date)
+  const calendarStart = startOfWeek(monthStart, { weekStartsOn: 0 })
+  const calendarEnd = endOfWeek(monthEnd, { weekStartsOn: 0 })
+
+  const days = []
+  let current = calendarStart
+  while (current <= calendarEnd) {
+    days.push(current)
+    current = addDays(current, 1)
+  }
+  return days
 }
 
 export function computeLectureCount(startTime, endTime) {

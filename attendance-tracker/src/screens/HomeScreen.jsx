@@ -1,11 +1,11 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useCallback } from 'react'
 import { ChevronLeft, ChevronRight, Calendar, CalendarDays, Plus, Trash2, Save, Pencil, ChevronDown } from 'lucide-react'
-import { addMinutes, format, parse } from 'date-fns'
+import { addMinutes, format, parse, addMonths } from 'date-fns'
 import LectureCard from '../components/LectureCard'
 import BottomSheet from '../components/BottomSheet'
+import CalendarGrid from '../components/CalendarGrid'
 import {
   toISODate,
-  parseDateInput,
   getDayName,
   getWeekDates,
   formatDisplayDate,
@@ -14,8 +14,16 @@ import {
   previousDay,
   sortByTime,
   computeLectureCount,
+  DAYS,
 } from '../lib/helpers'
-import { getTimetable, getRecord, markAttendance, setTimetable } from '../lib/store'
+import {
+  getTimetable,
+  getRecords,
+  getRecord,
+  markAttendance,
+  setTimetable,
+  getScheduleForDate,
+} from '../lib/store'
 
 const EMPTY_ROW = {
   day_of_week: 'Monday',
@@ -80,6 +88,7 @@ function Select({ label, value, onChange, options, placeholder }) {
 
 export default function HomeScreen({ student, onOpenStats, onStatsRefresh, dataVersion = 0 }) {
   const [selectedDate, setSelectedDate] = useState(new Date())
+  const [calendarMonth, setCalendarMonth] = useState(new Date())
   const [isCalendarOpen, setIsCalendarOpen] = useState(false)
   const [isEditorOpen, setIsEditorOpen] = useState(false)
   const [refreshKey, setRefreshKey] = useState(0)
@@ -95,11 +104,11 @@ export default function HomeScreen({ student, onOpenStats, onStatsRefresh, dataV
   }, [refreshKey, dataVersion])
 
   const visibleSchedule = useMemo(() => {
-    const all = allTimetable.filter(
-      (t) => t.day_of_week === dayName && (t.batch === 'ALL' || t.batch === student?.batch)
-    )
-    return sortByTime(all)
-  }, [allTimetable, dayName, student?.batch])
+    void refreshKey
+    void dataVersion
+    const { slots } = getScheduleForDate(selectedDate, student?.batch)
+    return slots
+  }, [selectedDate, student?.batch, refreshKey, dataVersion])
 
   const subjectOptions = useMemo(() => {
     const set = new Set(allTimetable.map((t) => t.subject_name).filter(Boolean))
@@ -121,28 +130,57 @@ export default function HomeScreen({ student, onOpenStats, onStatsRefresh, dataV
     return [...set].sort()
   }, [allTimetable])
 
-  const handleStatusChange = (timetableId, status, lecture) => {
-    const snapshot = lecture
-      ? {
-          subject_name: lecture.subject_name,
-          subject_code: lecture.subject_code || '',
-          start_time: lecture.start_time,
-          end_time: lecture.end_time,
-          lecture_count: lecture.lecture_count || computeLectureCount(lecture.start_time, lecture.end_time) || 1,
-          batch: lecture.batch || 'ALL',
-        }
-      : null
-    markAttendance(timetableId, dateString, status, snapshot)
-    setRefreshKey((k) => k + 1)
-    onStatsRefresh?.()
-  }
+  const handleStatusChange = useCallback(
+    (timetableId, status, lecture) => {
+      const snapshot = lecture
+        ? {
+            subject_name: lecture.subject_name,
+            subject_code: lecture.subject_code || '',
+            start_time: lecture.start_time,
+            end_time: lecture.end_time,
+            lecture_count: lecture.lecture_count || computeLectureCount(lecture.start_time, lecture.end_time) || 1,
+            batch: lecture.batch || 'ALL',
+          }
+        : null
+      markAttendance(timetableId, dateString, status, snapshot)
+      setRefreshKey((k) => k + 1)
+      onStatsRefresh?.()
+    },
+    [dateString, onStatsRefresh]
+  )
 
   const jumpToDate = (date) => {
     setSelectedDate(date)
+    setCalendarMonth(date)
     setIsCalendarOpen(false)
   }
 
+  const changeCalendarMonth = (delta) => {
+    setCalendarMonth((prev) => addMonths(prev, delta))
+  }
+
+  const getDayStatus = useCallback(
+    (date) => {
+      const ds = toISODate(date)
+      const { slots, holiday } = getScheduleForDate(ds, student?.batch)
+      const records = getRecords()
+      const dayRecords = records.filter((r) => r.record_date === ds)
+      const relevantRecords = dayRecords.filter((r) => slots.some((s) => s.id === r.timetable_id || s.base_id === r.timetable_id))
+      return {
+        hasClasses: slots.length > 0 || holiday != null,
+        isHoliday: holiday != null,
+        attended: relevantRecords.some((r) => r.status === 'attended'),
+        missed: relevantRecords.some((r) => r.status === 'not_attended'),
+        cancelled: relevantRecords.some((r) => r.status === 'cancelled'),
+        unmarked: slots.length > 0 && relevantRecords.length < slots.length,
+      }
+    },
+    [student?.batch]
+  )
+
   const [editorRows, setEditorRows] = useState([])
+  const [effectiveFrom, setEffectiveFrom] = useState('')
+  const [rowToDuplicate, setRowToDuplicate] = useState(null)
 
   const recalcEndTime = (row) => {
     const start = row.start_time || '09:00'
@@ -210,11 +248,19 @@ export default function HomeScreen({ student, onOpenStats, onStatsRefresh, dataV
     })
   }
 
+  const [pendingDeleteIndex, setPendingDeleteIndex] = useState(null)
+
   const deleteEditorRow = (index) => {
-    setEditorRows((prev) => prev.filter((_, i) => i !== index))
+    if (pendingDeleteIndex === index) {
+      setEditorRows((prev) => prev.filter((_, i) => i !== index))
+      setPendingDeleteIndex(null)
+    } else {
+      setPendingDeleteIndex(index)
+      setTimeout(() => setPendingDeleteIndex((current) => (current === index ? null : current)), 3000)
+    }
   }
 
-  const saveEditor = () => {
+  const saveEditor = (effectiveFrom = '') => {
     const validRows = editorRows.filter((r) => r.subject_name.trim() && r.start_time && r.end_time)
 
     // Validation: end time must be after start time.
@@ -244,7 +290,43 @@ export default function HomeScreen({ student, onOpenStats, onStatsRefresh, dataV
     const otherDays = allTimetable.filter(
       (t) => !(t.day_of_week === dayName && (t.batch === 'ALL' || t.batch === student?.batch))
     )
-    setTimetable([...otherDays, ...sorted])
+
+    // If an effective date is set, archive the old version of any changed rows so history stays stable.
+    const today = toISODate(new Date())
+    const effectiveDate = effectiveFrom || today
+    const newRows = sorted.map((row) => {
+      const existing = allTimetable.find((t) => t.id === row.id || (t.base_id && t.base_id === row.base_id))
+      const changed = existing && (
+        existing.start_time !== row.start_time ||
+        existing.end_time !== row.end_time ||
+        existing.subject_name !== row.subject_name ||
+        existing.batch !== row.batch
+      )
+      if (!changed) return row
+      // Preserve existing as-is up to effective date, add a new version from effective date onward.
+      return {
+        ...row,
+        id: generateId(),
+        base_id: row.base_id || row.id || generateId(),
+        effective_from: effectiveDate,
+        effective_until: '',
+        updated_at: new Date().toISOString(),
+      }
+    })
+
+    // Close the previous version of any row that got a new version.
+    const archived = otherDays.map((row) => {
+      const hasNewVersion = newRows.some((n) => n.base_id === row.base_id && n.id !== row.id)
+      if (hasNewVersion && (!row.effective_until || row.effective_until >= effectiveDate)) {
+        const prevDay = new Date(effectiveDate)
+        prevDay.setDate(prevDay.getDate() - 1)
+        const until = toISODate(prevDay)
+        return { ...row, effective_until: until, updated_at: new Date().toISOString() }
+      }
+      return row
+    })
+
+    setTimetable([...archived, ...newRows])
     setIsEditorOpen(false)
     setRefreshKey((k) => k + 1)
   }
@@ -358,13 +440,14 @@ export default function HomeScreen({ student, onOpenStats, onStatsRefresh, dataV
       </div>
 
       {/* Month / date bottom sheet */}
-      <BottomSheet isOpen={isCalendarOpen} onClose={() => setIsCalendarOpen(false)} title="Jump to a date">
+      <BottomSheet isOpen={isCalendarOpen} onClose={() => setIsCalendarOpen(false)} title="Calendar">
         <div className="space-y-4">
-          <input
-            type="date"
-            value={dateString}
-            onChange={(e) => jumpToDate(parseDateInput(e.target.value))}
-            className="w-full bg-[var(--paper)] border border-[var(--surface-border)] rounded-[var(--radius-md)] px-4 py-3 text-[var(--ink)] font-mono text-sm focus:outline-none focus:ring-2 focus:ring-[var(--marigold)]"
+          <CalendarGrid
+            currentDate={calendarMonth}
+            selectedDate={selectedDate}
+            onSelectDate={jumpToDate}
+            onChangeMonth={changeCalendarMonth}
+            getDayStatus={getDayStatus}
           />
           <button
             onClick={() => jumpToDate(new Date())}
@@ -457,9 +540,13 @@ export default function HomeScreen({ student, onOpenStats, onStatsRefresh, dataV
                     />
                   </div>
                   <button
-                    aria-label="Delete lecture slot"
+                    aria-label={pendingDeleteIndex === i ? 'Confirm delete lecture slot' : 'Delete lecture slot'}
                     onClick={() => deleteEditorRow(i)}
-                    className="ml-2 p-2 rounded-[var(--radius-sm)] bg-[var(--brick-soft)] text-[var(--brick)] active:scale-95 transition-transform self-end min-h-[44px] min-w-[44px] flex items-center justify-center"
+                    className={`ml-2 p-2 rounded-[var(--radius-sm)] active:scale-95 transition-transform self-end min-h-[44px] min-w-[44px] flex items-center justify-center ${
+                      pendingDeleteIndex === i
+                        ? 'bg-[var(--brick)] text-white'
+                        : 'bg-[var(--brick-soft)] text-[var(--brick)]'
+                    }`}
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -468,16 +555,37 @@ export default function HomeScreen({ student, onOpenStats, onStatsRefresh, dataV
             )
           })}
 
-          <button
-            onClick={addEditorRow}
-            className="w-full flex items-center justify-center gap-2 border border-dashed border-[var(--surface-border)] text-[var(--ink-soft)] font-bold py-3 rounded-[var(--radius-md)] min-h-[48px] active:bg-[var(--surface)] transition-colors"
-          >
-            <Plus className="w-4 h-4" />
-            Add lecture
-          </button>
+          <div className="flex gap-2">
+            <button
+              onClick={addEditorRow}
+              className="flex-1 flex items-center justify-center gap-2 border border-dashed border-[var(--surface-border)] text-[var(--ink-soft)] font-bold py-3 rounded-[var(--radius-md)] min-h-[48px] active:bg-[var(--surface)] transition-colors"
+            >
+              <Plus className="w-4 h-4" />
+              Add lecture
+            </button>
+            <button
+              onClick={() => setRowToDuplicate(0)}
+              className="flex-1 flex items-center justify-center gap-2 border border-dashed border-[var(--surface-border)] text-[var(--ink-soft)] font-bold py-3 rounded-[var(--radius-md)] min-h-[48px] active:bg-[var(--surface)] transition-colors"
+            >
+              Duplicate
+            </button>
+          </div>
+
+          <div className="bg-[var(--paper)] border border-[var(--surface-border)] rounded-[var(--radius-md)] p-3 space-y-2">
+            <p className="text-[10px] font-bold text-[var(--ink-soft)] uppercase tracking-wide">Apply changes from</p>
+            <input
+              type="date"
+              value={effectiveFrom}
+              onChange={(e) => setEffectiveFrom(e.target.value)}
+              className="w-full bg-[var(--surface)] border border-[var(--surface-border)] rounded-[var(--radius-sm)] px-3 py-2 text-sm text-[var(--ink)] focus:outline-none focus:ring-2 focus:ring-[var(--marigold)] min-h-[44px]"
+            />
+            <p className="text-[10px] text-[var(--ink-soft)]">
+              {effectiveFrom ? `Changes apply from ${effectiveFrom} onward. Past dates keep the old schedule.` : 'Changes apply from today. Select a date to apply later.'}
+            </p>
+          </div>
 
           <button
-            onClick={saveEditor}
+            onClick={() => saveEditor(effectiveFrom)}
             className="w-full flex items-center justify-center gap-2 bg-[var(--marigold)] text-[var(--surface)] font-bold py-3.5 rounded-[var(--radius-md)] min-h-[52px] active:opacity-90 transition-opacity"
           >
             <Save className="w-4 h-4" />
@@ -485,6 +593,39 @@ export default function HomeScreen({ student, onOpenStats, onStatsRefresh, dataV
           </button>
         </div>
       </BottomSheet>
+
+      {rowToDuplicate !== null && (
+        <BottomSheet
+          isOpen={rowToDuplicate !== null}
+          onClose={() => setRowToDuplicate(null)}
+          title="Duplicate to another day"
+        >
+          <div className="space-y-2">
+            {DAYS.map((d) => (
+              <button
+                key={d}
+                onClick={() => {
+                  const source = editorRows[rowToDuplicate]
+                  if (!source) return
+                  const newRow = {
+                    ...source,
+                    id: undefined,
+                    base_id: generateId(),
+                    day_of_week: d,
+                    effective_from: '',
+                    effective_until: '',
+                  }
+                  setEditorRows((prev) => [...prev, newRow])
+                  setRowToDuplicate(null)
+                }}
+                className="w-full text-left px-4 py-3 rounded-[var(--radius-md)] bg-[var(--surface)] border border-[var(--surface-border)] text-[var(--ink)] font-semibold min-h-[44px] active:bg-[var(--surface-border)] transition-colors"
+              >
+                {d}
+              </button>
+            ))}
+          </div>
+        </BottomSheet>
+      )}
     </div>
   )
 }
