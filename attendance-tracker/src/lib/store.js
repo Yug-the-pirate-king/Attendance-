@@ -7,9 +7,10 @@ const TIMETABLE_KEY = 'att_timetable'
 const OVERRIDES_KEY = 'att_timetable_overrides'
 const HOLIDAYS_KEY = 'att_holidays'
 const RECORDS_KEY = 'att_records'
+const SUMMARIES_KEY = 'att_summaries'
 const SYNCED_KEY = 'att_remote_synced'
 const SCHEMA_VERSION_KEY = 'att_schema_version'
-const SCHEMA_VERSION = 3
+const SCHEMA_VERSION = 4
 
 let currentUserId = null
 let isSyncing = false
@@ -261,6 +262,44 @@ export function removeHoliday(date) {
   return setHolidays(existing.filter((h) => h.date !== date))
 }
 
+export function getSummaries() {
+  return read(SUMMARIES_KEY, [])
+}
+
+export function setSummaries(summaries) {
+  const normalized = summaries.map((s) => ({
+    id: s.id || generateId(),
+    student_id: currentUserId,
+    start_date: s.start_date,
+    end_date: s.end_date,
+    subject_name: s.subject_name?.trim() || '',
+    subject_code: s.subject_code?.trim() || '',
+    attended: Math.max(0, Number(s.attended) || 0),
+    eligible: Math.max(0, Number(s.eligible) || 0),
+    not_attended: s.not_attended === undefined || s.not_attended === null || s.not_attended === '' ? null : Math.max(0, Number(s.not_attended) || 0),
+    cancelled: Math.max(0, Number(s.cancelled) || 0),
+    notes: s.notes?.trim() || '',
+    created_at: s.created_at || new Date().toISOString(),
+  }))
+  write(SUMMARIES_KEY, normalized)
+  if (hasBackend && currentUserId) {
+    executeRemote({ table: 'attendance_summaries', payload: normalized }, saveSummariesRemote, normalized).catch((err) =>
+      console.error('sync summaries failed', err)
+    )
+  }
+  return normalized
+}
+
+export function addSummary(summary) {
+  const existing = getSummaries()
+  return setSummaries([...existing.filter((s) => s.id !== summary.id), summary])
+}
+
+export function removeSummary(id) {
+  const existing = getSummaries()
+  return setSummaries(existing.filter((s) => s.id !== id))
+}
+
 function isDateInRange(dateString, effectiveFrom, effectiveUntil) {
   if (!dateString) return false
   if (effectiveFrom && dateString < effectiveFrom) return false
@@ -377,17 +416,36 @@ export function markAttendance(timetableId, dateString, status, lectureSnapshot 
   return record
 }
 
+function subjectKey(subjectCode, subjectName) {
+  return `${subjectCode || ''}|${subjectName || ''}`.toLowerCase().trim()
+}
+
+function summaryMatchesRecord(summary, record) {
+  if (!record.record_date) return false
+  if (record.record_date < summary.start_date || record.record_date > summary.end_date) return false
+  const summaryKey = subjectKey(summary.subject_code, summary.subject_name)
+  if (!summaryKey || summaryKey === '|') return true
+  const recordKey = subjectKey(record.subject_code, record.subject_name)
+  return summaryKey === recordKey
+}
+
 // ---- Stats ----
 
-export function calculateStats(records = null, timetable = null, studentBatch = 'ALL') {
+export function calculateStats(records = null, timetable = null, studentBatch = 'ALL', summaries = null) {
   const recs = records || getRecords()
   const tt = timetable || getTimetable()
+  const sums = summaries || getSummaries()
 
   const visibleTimetableIds = new Set(
     tt.filter((t) => t.batch === 'ALL' || t.batch === studentBatch).map((t) => t.id)
   )
 
-  const relevant = recs.filter((r) => visibleTimetableIds.has(r.timetable_id))
+  // Summaries override daily records that fall within their date/subject range.
+  const uncoveredRecords = recs.filter(
+    (r) =>
+      visibleTimetableIds.has(r.timetable_id) &&
+      !sums.some((s) => summaryMatchesRecord(s, r))
+  )
 
   let totalAttended = 0
   let totalEligible = 0
@@ -395,7 +453,7 @@ export function calculateStats(records = null, timetable = null, studentBatch = 
   let totalCancelled = 0
   const subjectMap = {}
 
-  relevant.forEach((record) => {
+  uncoveredRecords.forEach((record) => {
     // Prefer the immutable snapshot stored on the record.
     let lecCount = record.lecture_count
     let subjectName = record.subject_name
@@ -420,7 +478,7 @@ export function calculateStats(records = null, timetable = null, studentBatch = 
       totalCancelled += lecCount
     }
 
-    const key = `${subjectCode || ''}|${subjectName}`.toLowerCase().trim()
+    const key = subjectKey(subjectCode, subjectName)
     if (!subjectMap[key]) subjectMap[key] = { subject_name: subjectName, subject_code: subjectCode, attended: 0, eligible: 0, notAttended: 0, cancelled: 0 }
     if (record.status === 'attended') {
       subjectMap[key].attended += lecCount
@@ -430,6 +488,40 @@ export function calculateStats(records = null, timetable = null, studentBatch = 
       subjectMap[key].eligible += lecCount
     } else if (record.status === 'cancelled') {
       subjectMap[key].cancelled += lecCount
+    }
+  })
+
+  // Merge manual attendance summaries.
+  sums.forEach((summary) => {
+    const attended = summary.attended || 0
+    const eligible = summary.eligible || 0
+    const cancelled = summary.cancelled || 0
+    const notAttended =
+      summary.not_attended === null || summary.not_attended === undefined
+        ? Math.max(0, eligible - attended - cancelled)
+        : summary.not_attended
+
+    totalAttended += attended
+    totalEligible += eligible
+    totalNotAttended += notAttended
+    totalCancelled += cancelled
+
+    const key = subjectKey(summary.subject_code, summary.subject_name)
+    if (key && key !== '|') {
+      if (!subjectMap[key]) {
+        subjectMap[key] = {
+          subject_name: summary.subject_name,
+          subject_code: summary.subject_code,
+          attended: 0,
+          eligible: 0,
+          notAttended: 0,
+          cancelled: 0,
+        }
+      }
+      subjectMap[key].attended += attended
+      subjectMap[key].eligible += eligible
+      subjectMap[key].notAttended += notAttended
+      subjectMap[key].cancelled += cancelled
     }
   })
 
@@ -783,6 +875,26 @@ async function saveHolidaysRemote(holidays) {
     student_id: currentUserId,
   }))
   const { error } = await supabase.from('holidays').upsert(payload, { onConflict: 'student_id,date' })
+  if (error) throw error
+}
+
+async function saveSummariesRemote(summaries) {
+  if (!hasBackend || !supabase || !currentUserId) return
+  const payload = summaries.map((s) => ({
+    id: s.id,
+    student_id: currentUserId,
+    start_date: s.start_date,
+    end_date: s.end_date,
+    subject_name: s.subject_name || '',
+    subject_code: s.subject_code || '',
+    attended: s.attended,
+    eligible: s.eligible,
+    not_attended: s.not_attended === null || s.not_attended === undefined ? Math.max(0, s.eligible - s.attended - s.cancelled) : s.not_attended,
+    cancelled: s.cancelled || 0,
+    notes: s.notes || '',
+    created_at: s.created_at || new Date().toISOString(),
+  }))
+  const { error } = await supabase.from('attendance_summaries').upsert(payload, { onConflict: 'id' })
   if (error) throw error
 }
 
