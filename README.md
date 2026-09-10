@@ -1,2 +1,3 @@
-# Attendance-
-my worst project 
+# Attendance
+
+A personal attendance project.
